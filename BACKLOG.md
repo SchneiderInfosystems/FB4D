@@ -1,4 +1,4 @@
-# FB4D – Backlog & Pending Features
+﻿# FB4D – Backlog & Pending Features
 
 This document tracks open items and planned enhancements for the FB4D library.
 

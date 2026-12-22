@@ -14,6 +14,7 @@ You can find more learning videos on the following [YouTube channel](https://www
 
 This log informs about major interface changes and significant library enhancements that need the attention of users of this library.
 
+- December 2026: Update _delphi-jose-jwt_ submodule to v4.3.0 (pluggable crypto provider architecture with pure-Pascal _CryptoLib4Pascal_ support for iOS/Android and _TaurusTLS_ support for OpenSSL 1.1/3.x/4.x), add `CryptoLib4Pascal` / `HashLib4Pascal` / `SimpleBaseLib4Pascal` submodules with `Scripts\BuildCryptoLib.bat`, remove the iOS restriction in `TTokenJWT.VerifySignature`, and add `ITokenJWT.VerifyClaims` (using `IFirebaseConfiguration.ProjectID` automatically);
 - November 2026: Integration of MFA and login via Google account into the self-registration process for both GUI patterns (FMX and VCL). 
 - April 2026: Add support for Multi-Factor Authentication _MFA_ using Time-based One-Time Passwords (TOTP). New methods for TOTP enrollment, verification, and MFA-aware sign-in. A new cross-platform sample application _MultiFactorAuthentication_ demonstrates the complete workflow;
 - March 2026: _Firestore_ extended Methods: Add support for batch operations (BatchWrite, BatchGet), aggregation queries (Count, Sum, Avg), and resolve memory leaks in asynchronous Firebase requests;
@@ -45,7 +46,7 @@ Delphi is a registered trademark of [Embarcadero Technologies, Inc](https://www.
 
 ### Supported Platforms
 
-**FB4D** is developed in pure object Pascal and can be used with _Firemonkey_ on all supported platforms. The library and its sample projects are currently tested with Win64/Win32, Mac64/32, and Linux64 by using FMXLinux, iOS64, and Android. (Hint to mobile platforms: The TokenJWT to perform the token verification requires the installation of the OpenSSL libraries). For more information about using OpenSSL see the [installation of OpenSSL](https://github.com/SchneiderInfosystems/FB4D/wiki/Getting-Started-with-FB4D#install-openssl)
+**FB4D** is developed in pure object Pascal and can be used with _Firemonkey_ on all supported platforms. The library and its sample projects are currently tested with Win64/Win32, Mac64/32, and Linux64 by using FMXLinux, iOS64, and Android. (Hint to mobile platforms: Since _delphi-jose-jwt_ v4.1.0+, `TokenJWT` signature verification works on iOS without OpenSSL by registering the pure-Pascal _CryptoLib4Pascal_ provider `TJOSECryptoLibProviders.Register` from `JOSE.Providers.CryptoLib`. On Android, both OpenSSL `.so` libraries and _CryptoLib4Pascal_ can be used). For more information about crypto providers and OpenSSL see [Crypto Providers & OpenSSL](https://github.com/SchneiderInfosystems/FB4D/wiki/Getting-Started-with-FB4D#install-openssl--crypto-providers).
 
 #### Hints for Windows 
 
@@ -70,7 +71,7 @@ Since the introduction of Gemini AI (V1.6.5.631) the folder JOSE has been moved 
 
 #### Delphi-JOSE-JWT
 
-For authorization token verification and token content extraction this library uses the Delphi JOSE JWT library. Thank you, Paolo Rossi for your great library!
+For authorization token verification and token content extraction this library uses the Delphi JOSE JWT library (v4.3.0+, supporting swappable crypto providers including _Default/OpenSSL 1.0.2_, _TaurusTLS/OpenSSL 1.1–4.x_, and pure-Pascal _CryptoLib4Pascal_ for iOS/Android — see `submodules/delphi-jose-jwt/Docs/providers.md`). Thank you, Paolo Rossi for your great library!
 
 [github.com/paolo-rossi/delphi-jose-jwt](https://github.com/paolo-rossi/delphi-jose-jwt)
 
@@ -85,6 +86,14 @@ For converting markdown formatted text into HTML this library uses the Delphi Ma
 FB4D supports Multi-Factor Authentication (MFA) via TOTP (Time-based One-Time Password). To implement the enrollment process in your application, we recommend using the DelphiZXingQRCode library to generate and display the required QR Code. This allows users to easily scan the shared secret into standard authenticator apps, such as Google Authenticator or Microsoft Authenticator, on their mobile devices.
 
 [https://github.com/foxitsoftware/DelphiZXingQRCode](https://github.com/foxitsoftware/DelphiZXingQRCode)
+
+#### CryptoLib4Pascal, HashLib4Pascal, SimpleBaseLib4Pascal
+
+For OpenSSL-free JWT signature verification (required for `TOKENJWT` on **iOS**, and optional on Android/desktop), FB4D includes the pure-Pascal _CryptoLib4Pascal_ stack as submodules (`submodules/CryptoLib4Pascal`, `submodules/HashLib4Pascal`, `submodules/SimpleBaseLib4Pascal`). Run `Scripts\BuildCryptoLib.bat <BDSVersion> <Platform> <Config>` (e.g. `Scripts\BuildCryptoLib.bat 37.0 iOSDevice64 Debug`) to precompile the stack into a single flat DCU folder under `submodules\_build\CryptoLib\<Platform>\<Config>`, add that folder to your project search path, add `submodules\delphi-jose-jwt\Source\Common\JOSE.Providers.CryptoLib.pas`, and call `TJOSECryptoLibProviders.Register;` at startup.
+
+* [github.com/Xor-el/CryptoLib4Pascal](https://github.com/Xor-el/CryptoLib4Pascal)
+* [github.com/Xor-el/HashLib4Pascal](https://github.com/Xor-el/HashLib4Pascal)
+* [github.com/Xor-el/SimpleBaseLib4Pascal](https://github.com/Xor-el/SimpleBaseLib4Pascal)
 
 ### AI Coding Assistant Skill
 

@@ -10,3 +10,12 @@
 [submodule "submodules/DelphiZXingQRCode"]
 	path = submodules/DelphiZXingQRCode
 	url = https://github.com/foxitsoftware/DelphiZXingQRCode.git
+[submodule "submodules/HashLib4Pascal"]
+	path = submodules/HashLib4Pascal
+	url = https://github.com/Xor-el/HashLib4Pascal.git
+[submodule "submodules/CryptoLib4Pascal"]
+	path = submodules/CryptoLib4Pascal
+	url = https://github.com/Xor-el/CryptoLib4Pascal.git
+[submodule "submodules/SimpleBaseLib4Pascal"]
+	path = submodules/SimpleBaseLib4Pascal
+	url = https://github.com/Xor-el/SimpleBaseLib4Pascal.git

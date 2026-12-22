@@ -1,4 +1,4 @@
-{******************************************************************************}
+﻿{******************************************************************************}
 {                                                                              }
 {  Delphi FB4D Library                                                         }
 {  Copyright (c) 2018-2026 Christoph Schneider                                 }
@@ -1070,6 +1070,7 @@ type
   /// </summary>
   ITokenJWT = interface(IInterface)
     function VerifySignature: boolean;
+    function VerifyClaims(const ProjectID: string = ''): boolean;
     function GetHeader: TJWTHeader;
     function GetClaims: TJWTClaims;
     function GetNoOfClaims: integer;

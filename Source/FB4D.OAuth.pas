@@ -1,4 +1,4 @@
-{******************************************************************************}
+﻿{******************************************************************************}
 {                                                                              }
 {  Delphi FB4D Library                                                         }
 {  Copyright (c) 2018-2026 Christoph Schneider                                 }
@@ -97,13 +97,18 @@ type
   TTokenJWT = class(TInterfacedObject, ITokenJWT)
   private const
     cAuthTime = 'auth_time';
+    cFirebaseIssuerPrefix = 'https://securetoken.google.com/';
+    cMaxClockSkewSec = 300; // 5 minutes tolerance for local clock skew
+    cMaxSubLen = 128;
   private
     fContext: TJOSEContext;
+    fProjectID: string;
     function GetPublicKey(const Id: string): TJOSEBytes;
   public
-    constructor Create(const OAuthToken: string);
+    constructor Create(const OAuthToken: string; const ProjectID: string = '');
     destructor Destroy; override;
     function VerifySignature: boolean;
+    function VerifyClaims(const ProjectID: string = ''): boolean;
     function GetHeader: TJWTHeader;
     function GetClaims: TJWTClaims;
     function GetNoOfClaims: integer;
@@ -448,10 +453,11 @@ begin
 end;
 
 {$IFDEF TOKENJWT}
-constructor TTokenJWT.Create(const OAuthToken: string);
+constructor TTokenJWT.Create(const OAuthToken: string; const ProjectID: string);
 var
   CompactToken: TJOSEBytes;
 begin
+  fProjectID := ProjectID;
   CompactToken.AsString := OAuthToken;
   fContext := TJOSEContext.Create(CompactToken, TJWTClaims);
   CompactToken.Clear;
@@ -546,16 +552,50 @@ var
 begin
   jws := fContext.GetJOSEObject<TJWS>;
   PublicKey := GetPublicKey(GetHeader.JSON.GetValue('kid').Value);
-  {$IFDEF IOS}
-  result := false;
-  // Unfortunately, this function is no longer available for iOS platform
-  // For details check the following discussions
-  // https://github.com/SchneiderInfosystems/FB4D/discussions/163
-  // https://github.com/paolo-rossi/delphi-jose-jwt/issues/51
-  {$ELSE}
   jws.SetKeyFromCert(PublicKey);
   result := jws.VerifySignature;
-  {$ENDIF}
+end;
+
+function TTokenJWT.VerifyClaims(const ProjectID: string): boolean;
+var
+  ExpectedProjectID: string;
+  Claims: TJWTClaims;
+  IssVal, AudVal, SubVal, ExpVal, IatVal: TJSONValue;
+  ExpSec, IatSec, NowUtcSec: Int64;
+begin
+  if not ProjectID.IsEmpty then
+    ExpectedProjectID := ProjectID
+  else
+    ExpectedProjectID := fProjectID;
+  if ExpectedProjectID.IsEmpty then
+    raise ETokenJWT.Create('ProjectID is required for VerifyClaims');
+  if GetHeader.Algorithm <> 'RS256' then
+    exit(false);
+  Claims := GetClaims;
+  IssVal := Claims.JSON.GetValue(TReservedClaimNames.ISSUER);
+  if not (IssVal is TJSONString) or
+     (IssVal.Value <> cFirebaseIssuerPrefix + ExpectedProjectID) then
+    exit(false);
+  AudVal := Claims.JSON.GetValue(TReservedClaimNames.AUDIENCE);
+  if not (AudVal is TJSONString) or (AudVal.Value <> ExpectedProjectID) then
+    exit(false);
+  SubVal := Claims.JSON.GetValue(TReservedClaimNames.SUBJECT);
+  if not (SubVal is TJSONString) or SubVal.Value.IsEmpty or
+     (SubVal.Value.Length > cMaxSubLen) then
+    exit(false);
+  ExpVal := Claims.JSON.GetValue(TReservedClaimNames.EXPIRATION);
+  IatVal := Claims.JSON.GetValue(TReservedClaimNames.ISSUED_AT);
+  if not (ExpVal is TJSONNumber) or not (IatVal is TJSONNumber) then
+    exit(false);
+  if not TryStrToInt64(ExpVal.Value, ExpSec) or
+     not TryStrToInt64(IatVal.Value, IatSec) then
+    exit(false);
+  NowUtcSec := DateTimeToUnix(TTimeZone.Local.ToUniversalTime(Now), True);
+  if ExpSec <= NowUtcSec then
+    exit(false);
+  if IatSec > NowUtcSec + cMaxClockSkewSec then
+    exit(false);
+  result := true;
 end;
 {$ENDIF}
 

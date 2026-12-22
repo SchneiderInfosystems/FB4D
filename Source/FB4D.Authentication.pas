@@ -1,4 +1,4 @@
-{******************************************************************************}
+﻿{******************************************************************************}
 {                                                                              }
 {  Delphi FB4D Library                                                         }
 {  Copyright (c) 2018-2026 Christoph Schneider                                 }
@@ -45,6 +45,7 @@ type
        'accounts:signInWithCustomToken');
   private var
     fApiKey: string;
+    fProjectID: string;
     fCSForToken: TCriticalSection;
     fAuthenticated: boolean;
     fToken: string;
@@ -87,7 +88,7 @@ type
     GoogleProviderID: string = 'google.com';
     Auth2Authenticator: string = 'Auth2 Authenticator';
   public
-    constructor Create(const ApiKey: string);
+    constructor Create(const ApiKey: string; const ProjectID: string = '');
     destructor Destroy; override;
     // Create new User with email and password
     procedure SignUpWithEmailAndPassword(const Email,
@@ -219,8 +220,8 @@ type
     fRefreshToken: string;
     fErrorMsg: string;
   public
-    constructor Create(JSONResp: TJSONObject; TokenExpected: boolean = true);
-      overload;
+    constructor Create(JSONResp: TJSONObject; TokenExpected: boolean = true;
+      const ProjectID: string = ''); overload;
     {$IFDEF TOKENJWT}
     constructor Create(JSONResp: TJSONObject; TokenJWT: ITokenJWT); overload;
     {$ENDIF}
@@ -305,10 +306,12 @@ resourcestring
 
 { TFirebaseAuthentication }
 
-constructor TFirebaseAuthentication.Create(const ApiKey: string);
+constructor TFirebaseAuthentication.Create(const ApiKey: string;
+  const ProjectID: string);
 begin
   inherited Create;
   fApiKey := ApiKey;
+  fProjectID := ProjectID;
   fCSForToken := TCriticalSection.Create;
   fTokenRefreshCount := 1; // begin with 1 and use 0 as sentinel
   fOnTokenRefresh := nil;
@@ -659,7 +662,7 @@ begin
     Response := Request.SendRequestSynchronous(['accounts:signInWithIdp'],
       rmPost, Data, Params, tmNoToken);
     Response.CheckForJSONObj;
-    User := TFirebaseUser.Create(Response.GetContentAsJSONObj);
+    User := TFirebaseUser.Create(Response.GetContentAsJSONObj, true, fProjectID);
     fCSForToken.Acquire;
     try
       fAuthenticated := true;
@@ -790,7 +793,7 @@ begin
         exit;
       end;
     end;
-    User := TFirebaseUser.Create(ResObj);
+    User := TFirebaseUser.Create(ResObj, true, fProjectID);
     fCSForToken.Acquire;
     try
       fAuthenticated := true;
@@ -895,7 +898,7 @@ begin
       rmPost, Data, Params, tmNoToken);
     Response.CheckForJSONObj;
     fLastUTCServerTime := Response.GetServerTime(tzUTC);
-    User := TFirebaseUser.Create(Response.GetContentAsJSONObj);
+    User := TFirebaseUser.Create(Response.GetContentAsJSONObj, true, fProjectID);
     fCSForToken.Acquire;
     try
       fAuthenticated := true;
@@ -1442,7 +1445,7 @@ begin
       rmPost, Data, Params, tmNoToken);
     Response.CheckForJSONObj;
     fLastUTCServerTime := Response.GetServerTime(tzUTC);
-    result := TFirebaseUser.Create(Response.GetContentAsJSONObj);
+    result := TFirebaseUser.Create(Response.GetContentAsJSONObj, true, fProjectID);
     {$IFDEF DEBUG}
     TFirebaseHelpers.Log(
       'FirebaseAuthentication.LinkWithEMailAndPasswordSynchronous' +
@@ -1702,7 +1705,7 @@ begin
       if not NewToken.TryGetValue('access_token', fToken) then
         raise EFirebaseUser.Create('access_token not found');
       {$IFDEF TOKENJWT}
-      fTokenJWT := TTokenJWT.Create(fToken);
+      fTokenJWT := TTokenJWT.Create(fToken, fProjectID);
       {$ENDIF}
       inc(fTokenRefreshCount);
       if NewToken.TryGetValue('expires_in', ExpiresInSec) then
@@ -1772,7 +1775,7 @@ begin
         if not NewToken.TryGetValue('access_token', fToken) then
           raise EFirebaseAuthentication.Create('access_token not found');
         {$IFDEF TOKENJWT}
-        fTokenJWT := TTokenJWT.Create(fToken);
+        fTokenJWT := TTokenJWT.Create(fToken, fProjectID);
         {$ENDIF}
         inc(fTokenRefreshCount);
         if NewToken.TryGetValue('expires_in', ExpiresInSec) then
@@ -1904,7 +1907,8 @@ end;
 
 { TFirebaseUser }
 
-constructor TFirebaseUser.Create(JSONResp: TJSONObject; TokenExpected: boolean);
+constructor TFirebaseUser.Create(JSONResp: TJSONObject; TokenExpected: boolean;
+  const ProjectID: string);
 var
   ExpiresInSec: integer;
   {$IFDEF TOKENJWT}
@@ -1930,7 +1934,7 @@ begin
       fToken := ''
   else begin
     {$IFDEF TOKENJWT}
-    fTokenJWT := TTokenJWT.Create(fToken);
+    fTokenJWT := TTokenJWT.Create(fToken, ProjectID);
     Claims := fTokenJWT.Claims.JSON;
     for c := 0 to Claims.Count - 1 do
       fClaimFields.Add(Claims.Pairs[c].JsonString.Value,

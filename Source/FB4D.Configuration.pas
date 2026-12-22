@@ -1,4 +1,4 @@
-{******************************************************************************}
+﻿{******************************************************************************}
 {                                                                              }
 {  Delphi FB4D Library                                                         }
 {  Copyright (c) 2018-2026 Christoph Schneider                                 }
@@ -181,7 +181,7 @@ function TFirebaseConfiguration.Auth: IFirebaseAuthentication;
 begin
   Assert(not fApiKey.IsEmpty, 'ApiKey is required for Authentication');
   if not assigned(fAuth) then
-    fAuth := TFirebaseAuthentication.Create(fApiKey);
+    fAuth := TFirebaseAuthentication.Create(fApiKey, fProjectID);
   result := fAuth;
 end;
 
